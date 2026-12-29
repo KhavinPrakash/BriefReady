@@ -107,11 +107,14 @@ export const sourceSchema = z.object({
 });
 export type Source = z.infer<typeof sourceSchema>;
 
-export const analyseBodySchema = z.object({ text: z.string().trim().min(1).max(MAX_INPUT) });
+/** Checked for blank text but not trimmed: the request is kept exactly as pasted. */
+const pasted = z.string().max(MAX_INPUT).refine((t) => t.trim().length > 0);
+
+export const analyseBodySchema = z.object({ text: pasted });
 export const replyBodySchema = z.object({
   sources: z.array(sourceSchema).min(1).max(MAX_REPLIES),
   points: z.array(pointSchema).max(MAX_POINTS),
-  reply: z.string().trim().min(1).max(MAX_INPUT),
+  reply: pasted,
 });
 
 export interface AnalysisResult {
