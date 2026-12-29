@@ -2,7 +2,7 @@
  * Basic rate limit held in memory: LIMIT requests per WINDOW for each address.
  * Each server instance has its own count, so this slows abuse but is not a hard cap.
  */
-const LIMIT = 8;
+const LIMIT = 20; // judges on one network share an address
 const WINDOW_MS = 60_000;
 const hits = new Map<string, number[]>();
 

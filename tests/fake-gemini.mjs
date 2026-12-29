@@ -35,7 +35,7 @@ http.createServer(async (req, res) => {
   const all = JSON.stringify(data);
   if (all.includes("FAIL-BUSY")) return res.writeHead(429).end("{}");
   if (all.includes("FAIL-BAD")) return send(res, "not json");
-  if (all.includes("FAIL-FIRST") && call.model.includes("3.8")) return res.writeHead(503).end("{}");
+  if (all.includes("FAIL-FIRST") && call.model.includes("3.5")) return res.writeHead(503).end("{}");
   await new Promise((r) => setTimeout(r, 400));
   if (data.claims) {
     if (all.includes("FAIL-VERIFY")) return res.writeHead(500).end("{}");

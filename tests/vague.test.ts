@@ -46,6 +46,19 @@ describe("vague words", () => {
     expect(buildBrief(points).find((s) => s.key === "dates")?.text).toBe("- Live by 5 March");
   });
 
+  it("also skips the question when the AI itself reported 'ASAP'", async () => {
+    const at = { category: "date", topic: "deadline", subject: "Deadline" } as const;
+    const { points } = await analyse(
+      fakeModel([
+        raw({ ...at, requirement: "Needed ASAP", quote: "ASAP", status: "unclear", question: "Which date?" }),
+        raw({ ...at, requirement: "Live by 5 March", quote: "by 5 March" }),
+      ]),
+      "Need it ASAP, by 5 March",
+    );
+    expect(points[0]).toMatchObject({ status: "unclear", question: "" });
+    expect(points[1].status).toBe("confirmed");
+  });
+
   it("treats 'maybe' as undecided", async () => {
     const blog = raw({ subject: "Blog", requirement: "Blog", quote: "a blog" });
     const { points } = await analyse(fakeModel([blog]), "A website and maybe a blog");

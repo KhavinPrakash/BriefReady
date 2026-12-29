@@ -1,4 +1,4 @@
-import { addVagueWords, checkPoint } from "./checks";
+import { addVagueWords, checkPoint, skipAnswered } from "./checks";
 import { mergeConflict, resolveConflicts } from "./conflicts";
 import { withMissing } from "./missing";
 import { EXTRACT_PROMPT, REPLY_PROMPT, VERIFY_PROMPT } from "./prompts";
@@ -42,7 +42,7 @@ export async function analyse(ask: AskModel, text: string): Promise<AnalysisResu
   const { result, warning } = await verify(ask, source, items);
 
   const checked = items.flatMap(({ id, raw }) => checkPoint(id, raw, source, verdictFor(result, id)) ?? []);
-  const points = withMissing(addVagueWords(resolveConflicts(checked, result.conflicts), source));
+  const points = withMissing(skipAnswered(addVagueWords(resolveConflicts(checked, result.conflicts), source)));
   return { sources: [source], points, warning };
 }
 
@@ -107,5 +107,5 @@ export async function applyReply(
     if (!p.conflict || was.conflict) return p;
     return { ...p, change: { kind: "updated", beforeStatus: was.status, before: was.requirement } };
   });
-  return { sources: [...state.sources, source], points: withMissing(points), warning };
+  return { sources: [...state.sources, source], points: withMissing(skipAnswered(points)), warning };
 }

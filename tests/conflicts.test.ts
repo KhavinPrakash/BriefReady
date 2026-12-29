@@ -13,6 +13,18 @@ describe("conflicts", () => {
     expect(dates[0].evidence.map((e) => e.quote)).toEqual(["5 March", "20 March"]);
     expect(dates[0].question).toMatch(/5 March.*20 March/);
   });
+  it("compares delivery dates even when the AI files one under 'other'", async () => {
+    const live = raw({ category: "date", topic: "other", subject: "Live date", requirement: "It must be live by 5 March", quote: "live by 5 March" });
+    const final = raw({ category: "date", topic: "deadline", subject: "Final delivery", requirement: "Final delivery is 20 March", quote: "Final delivery is 20 March" });
+    const { points } = await analyse(fakeModel([live, final]), "It must be live by 5 March. Final delivery is 20 March.");
+    expect(points[0]).toMatchObject({ status: "unclear", conflict: true });
+    expect(points.some((p) => p.status === "confirmed")).toBe(false);
+  });
+  it("leaves other milestones alone", async () => {
+    const photos = raw({ category: "date", topic: "other", subject: "Photos", requirement: "Photos ready by 1 March", quote: "photos ready by 1 March" });
+    const { points } = await analyse(fakeModel([photos, date("20 March")]), "I will have photos ready by 1 March. Live by 20 March.");
+    expect(points.slice(0, 2).map((p) => p.status)).toEqual(["confirmed", "confirmed"]);
+  });
   it("does not see a conflict when the same date is written two ways", async () => {
     const { points } = await analyse(fakeModel([date("5 March"), date("March 5th")]), "By 5 March. Yes, March 5th.");
     expect(points.some((p) => p.conflict)).toBe(false);

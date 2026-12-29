@@ -11,7 +11,7 @@ const POINT_RULES = `Each point is one separate thing. Categories:
 - responsibility: who does or supplies something
 
 topic must be one of: ${TOPICS.join(", ")}.
-- deliverable = the main thing being built; scope_size = number or list of pages, screens or items; content = who supplies text, photos, logo; deadline = only the final delivery date; acceptance = how "finished" is agreed; use "other" when nothing fits (including other dates).
+- deliverable = the main thing being built; scope_size = number or list of pages, screens or items; content = who supplies text, photos, logo; deadline = any date by which the work must be live, launched, ready or delivered, even if there are two such dates; acceptance = how "finished" is agreed; use "other" when nothing fits (including other dates).
 
 status:
 - confirmed: the text states it clearly and specifically
@@ -22,6 +22,7 @@ excluded: true when the client says they do NOT want something ("no payments", "
 If two statements contradict each other, return a separate point for each, with the same topic and subject.
 question: for unclear points, one short, friendly question a non-technical client can answer. Do not suggest things the client did not mention.
 impact: 0 (none) to 3 (large): how much the answer could change scope, cost and deadline.
+requirement: a short line for a project brief, without "the client" or "the site must". Good: "Website for a bakery", "Contact form", "Live by 5 March", "Budget around 20,000 rupees", "Client's brother writes the text".
 Write requirement and question in simple English. Never add anything the text does not say. Do not guess.`;
 
 export const EXTRACT_PROMPT = `You read a client's project request and list what it actually says.
@@ -49,5 +50,5 @@ Only the "reply" field is new. Quotes must come from the reply, never from exist
 ${POINT_RULES}
 targetId: the id of the existing point this answers or changes, or "" if it is new.
 relation: "answers" if it settles an unclear or missing point, "contradicts" if it disagrees with an existing confirmed point, "adds" if it is new information.
-A short answer is fine: for "What date?" the reply "5 March" becomes the requirement "Deadline is 5 March".
+A short answer is fine: for "What date?" the reply "5 March" becomes the requirement "Live by 5 March". Write the settled fact, not "5 March is right".
 Skip greetings and points the reply does not mention.`;

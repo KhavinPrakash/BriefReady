@@ -37,8 +37,8 @@ node tests/e2e.mjs desktop      # also: mobile, errors
 | Variable | Needed | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | yes | Stays on the server |
-| `GEMINI_MODEL` | no | Default `gemini-3.8-flash` |
-| `GEMINI_FALLBACK_MODEL` | no | Default `gemini-3.5-flash-lite`, used when the first model fails |
+| `GEMINI_MODEL` | no | Default `gemini-3.5-flash-lite`, chosen for speed on the free tier |
+| `GEMINI_FALLBACK_MODEL` | no | Default `gemini-3.1-flash-lite`, started if the first fails or takes over 6 seconds. `gemini-3.8-flash` is the last resort |
 | `GEMINI_BASE_URL` | no | For local tests only |
 
 ## How it works
@@ -78,7 +78,7 @@ point, both statements are shown as a conflict for the user to settle.
   it. The screen asks users to remove confidential details first.
 - Requests are sent with `store: false`, which asks Google not to keep them for later retrieval.
 - Pasted text is passed as data, separate from the instructions, and shown as plain text.
-- Text is limited to 4,000 characters, and each address to 8 requests a minute.
+- Text is limited to 4,000 characters, and each address to 20 requests a minute.
 
 ## Libraries
 

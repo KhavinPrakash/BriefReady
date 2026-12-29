@@ -7,6 +7,23 @@ export type Verdict = Verification["verdicts"][number]["supports"];
 
 const review = (p: Point, reason: string): Point => ({ ...p, status: "unclear", needsReview: true, reason });
 
+/** Names an unwanted thing without "no", so the screen never says "Not wanted: no payments". */
+function unwanted(raw: RawPoint, subject: string): string {
+  const text = raw.requirement.trim() && !hasNegation(raw.requirement) ? raw.requirement.trim() : subject;
+  const name = text.replace(/^(?:no|without)\s+/i, "");
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+const DELIVERY = /\b(?:live|launch(?:ed|es)?|ready|deliver(?:y|ed)?|deadline|finish(?:ed)?|complet(?:e|ed|ion)|done|publish(?:ed)?|online|need (?:it|this))\b/i;
+const MILESTONE = /\b(?:draft|design|mock-?ups?|content|text|photos?|images?|logo|prototype|beta|first|phase|review|meeting|payment)\b/i;
+
+/** "Live by 5 March" is a deadline even if the AI files it under "other", so two of them can be compared. */
+function isDeliveryDate(raw: RawPoint): boolean {
+  if (raw.category !== "date") return false;
+  const said = `${raw.requirement} ${raw.quote}`;
+  return raw.topic === "other" && DELIVERY.test(said) && !MILESTONE.test(said);
+}
+
 /**
  * Decides the label for one AI point. The AI's label can only be lowered here,
  * never raised, so "Confirmed" always means every check passed.
@@ -20,9 +37,9 @@ export function checkPoint(id: string, raw: RawPoint, source: Source, verdict: V
   const point: Point = {
     id,
     category: raw.category,
-    topic: raw.topic,
-    subject: subject.slice(0, 200),
-    requirement: (raw.requirement.trim() || subject).slice(0, 500),
+    topic: isDeliveryDate(raw) ? "deadline" : raw.topic,
+    subject: (subject.charAt(0).toUpperCase() + subject.slice(1)).slice(0, 200),
+    requirement: (raw.excluded ? unwanted(raw, subject) : raw.requirement.trim() || subject).slice(0, 500),
     status: raw.status === "confirmed" ? "confirmed" : "unclear",
     excluded: raw.excluded,
     needsReview: false,
@@ -55,6 +72,7 @@ export function checkPoint(id: string, raw: RawPoint, source: Source, verdict: V
     if (findQuote(source.text, raw.quote).every((r) => isNegated(raw.subject, source.text, r))) {
       if (isItem) {
         point.excluded = evidence.excluded = true;
+        point.requirement = evidence.claim = unwanted(raw, subject).slice(0, 500);
         if (!claimSaysNo) return review(point, "The client’s sentence seems to rule this out.");
       } else if (!claimSaysNo) {
         return review(point, "The client’s sentence seems to rule this out.");
@@ -65,7 +83,7 @@ export function checkPoint(id: string, raw: RawPoint, source: Source, verdict: V
   // Check 4: vague words are never a confirmed requirement.
   const vague = findVague(raw.requirement)[0] ?? (isOnlyVague(quote) ? findVague(quote)[0] : undefined);
   if (vague && !(raw.category === "date" && hasRealDate(quote))) return askAboutVague(point, [vagueWord(quote, vague, raw.requirement)], vague);
-  if (raw.topic === "deadline" && !hasRealDate(quote)) {
+  if (point.topic === "deadline" && !hasRealDate(quote)) {
     return { ...point, status: "unclear", reason: "No actual date is given.", question: point.question || "What exact date do you need this by?" };
   }
   if (isHedged(quote) || isHedged(`${sentence.slice(0, sentence.indexOf(quote)).split(/[,:]|\bbut\b/).pop()}`)) {
@@ -96,6 +114,16 @@ function askAboutVague(point: Point, words: string[], hit: VagueHit): Point {
     reason: `${list(words)} can mean different things.`,
     question: point.question || hit.group.question(list(words)),
   };
+}
+
+/** "ASAP" needs no question once the client has also given a real date. The same goes for "cheap" and a budget. */
+export function skipAnswered(points: Point[]): Point[] {
+  const isLoose = (p: Point) => p.status === "unclear" && !p.conflict && !p.needsReview && !p.evidence.some((e) => /\d/.test(e.quote));
+  return points.map((p) => {
+    const answered = points.some((o) => o !== p && o.topic === p.topic && (o.status === "confirmed" || o.conflict));
+    if (!["deadline", "budget"].includes(p.topic) || !isLoose(p) || !p.question || !answered) return p;
+    return { ...p, question: "", reason: "This is vague, but the client also gave something specific." };
+  });
 }
 
 /** Makes sure every vague word in the request is flagged, even if the AI skipped it. */

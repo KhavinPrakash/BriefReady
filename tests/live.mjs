@@ -18,11 +18,12 @@ const CASES = [
 
 const results = await Promise.all(
   CASES.map(async ([name, text, ok]) => {
+    const began = Date.now();
     const res = await fetch(`${URL}/api/analyse`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
     const r = await res.json();
     if (!res.ok) return `ERROR ${name}: ${r.error}`;
     const lines = r.points.filter((p) => p.status !== "missing").map((p) => `    ${p.status}${p.needsReview ? " (needs review)" : ""}${p.conflict ? " (conflict)" : ""}${p.excluded ? " (not wanted)" : ""}: ${p.requirement}`);
-    return [`${!r.warning && ok(r) ? "PASS " : "CHECK"} ${name}`, r.warning && `    ${r.warning}`, ...lines].filter(Boolean).join("\n");
+    return [`${!r.warning && ok(r) ? "PASS " : "CHECK"} ${name} (${((Date.now() - began) / 1000).toFixed(1)} s)`, r.warning && `    ${r.warning}`, ...lines].filter(Boolean).join("\n");
   }),
 );
 console.log(results.join("\n"));

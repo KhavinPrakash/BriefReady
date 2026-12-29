@@ -240,7 +240,7 @@ function ErrorNote({ message }: { message: string }) {
 function Progress({ busy }: { busy: boolean }) {
   return (
     <p role="status" className="mt-3 min-h-6 text-soft">
-      {busy && "Finding points, then checking each one against the client’s words. This can take up to a minute."}
+      {busy && "Finding points, then checking each one against the client’s words. This usually takes a few seconds, or up to a minute when the AI is busy."}
     </p>
   );
 }

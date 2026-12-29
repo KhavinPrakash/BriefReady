@@ -43,6 +43,12 @@ describe("exclusions in the results", () => {
     expect(by.checklist).toBe("[ ] Menu");
   });
 
+  it("never shows a double negative", async () => {
+    const pay = raw({ subject: "no online payments", requirement: "Online payments are not needed", quote: "No online payments", excluded: true });
+    const { points } = await analyse(fakeModel([pay]), text);
+    expect(points[0]).toMatchObject({ status: "confirmed", excluded: true, requirement: "Online payments" });
+  });
+
   it("catches an AI that drops the 'no', even if the second check agrees with it", async () => {
     const wrong = raw({ subject: "Online payments", requirement: "Online payments", quote: "online payments" });
     const { points } = await analyse(fakeModel([wrong]), text);
