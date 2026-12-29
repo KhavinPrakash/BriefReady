@@ -75,7 +75,7 @@ point, both statements are shown as a conflict for the user to settle.
 
 - No login and no database. BriefReady does not save requests, and logs only error codes.
 - The text **is** sent to Google. On the free tier Google may use it to improve its products and human reviewers may read
-  it. The screen says this before anything is sent and asks users to remove confidential details.
+  it. The screen asks users to remove confidential details first.
 - Requests are sent with `store: false`, which asks Google not to keep them for later retrieval.
 - Pasted text is passed as data, separate from the instructions, and shown as plain text.
 - Text is limited to 4,000 characters, and each address to 8 requests a minute.

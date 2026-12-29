@@ -228,9 +228,7 @@ function Counter({ length }: { length: number }) {
 function Privacy({ id }: { id?: string }) {
   return (
     <p id={id} className="mt-2 text-sm text-soft">
-      <strong className="text-ink">Remove names, contact details and anything confidential first.</strong> The text is sent to
-      Google’s Gemini AI. On its free tier, Google may use it to improve its products and people may review it. BriefReady does
-      not save it.
+      <strong className="text-ink">Remove names, contact details and anything confidential first.</strong>
     </p>
   );
 }
