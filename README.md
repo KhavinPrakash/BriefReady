@@ -98,5 +98,5 @@ Next.js, React, TypeScript, Tailwind CSS, Zod, server-only. For tests: Vitest an
 - "Missing" means nothing was found. The AI may have overlooked it; "It is in the text" lets the user add it.
 - Hidden instructions in a request are resisted, not made impossible.
 - The rate limit is kept in memory, per server instance, so it is basic protection only.
-- The free Gemini tier has its own limits. When they run out, the app shows a "busy" message and keeps the text.
+- The free Gemini tier has its own limits. In our tests about 15 AI calls a minute was too many, and each analysis uses two. When they run out, the app shows a "busy" message and keeps the text.
 - Refreshing the page clears the work, because nothing is saved.

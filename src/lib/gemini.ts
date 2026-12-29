@@ -11,12 +11,10 @@ export class AiError extends Error {
 
 const BASE = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
 /** Tried in this order. The Lite models come first because they answer in seconds on the free tier. */
-const MODELS = [
-  process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
-  process.env.GEMINI_FALLBACK_MODEL || "gemini-3.1-flash-lite",
-  "gemini-3.8-flash",
-];
-const TOTAL_MS = 50_000; // stay under the 60 s limit of the route
+const FAST = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const BACKUP = process.env.GEMINI_FALLBACK_MODEL || "gemini-3.1-flash-lite";
+const MODELS = [FAST, BACKUP, "gemini-3.8-flash", FAST, BACKUP]; // the fast ones get a second try
+const TOTAL_MS = 40_000; // stay well under the 60 s limit of the route
 const PATIENCE_MS = 6_000; // no answer by then: start the next model as well
 
 /** Only the parts of Gemini's response that we read. */

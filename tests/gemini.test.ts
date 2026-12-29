@@ -46,11 +46,18 @@ it("starts a second model after 6 seconds and cancels the slow one", async () =>
   expect(cancelled).toBe(true);
 });
 
+it("tries the fast model again when every model hangs at first", async () => {
+  const called = models((m, signal) => (called.length <= 3 ? hang(signal) : Promise.resolve(answer(m))));
+  const result = ask();
+  await vi.advanceTimersByTimeAsync(18_000);
+  expect(await result).toEqual({ from: "gemini-3.5-flash-lite" });
+});
+
 it("gives up with a clear message, never hanging", async () => {
   models(async () => new Response("{}", { status: 429 }));
   await expect(ask()).rejects.toMatchObject({ code: "busy" });
   models((_, signal) => hang(signal));
   const stuck = expect(ask()).rejects.toMatchObject({ code: "failed" });
-  await vi.advanceTimersByTimeAsync(50_000);
+  await vi.advanceTimersByTimeAsync(40_000);
   await stuck;
 });
