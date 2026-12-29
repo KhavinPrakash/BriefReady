@@ -32,7 +32,9 @@ GEMINI_BASE_URL=http://localhost:4010 GEMINI_API_KEY=test npx next dev -p 3100
 node tests/e2e.mjs desktop      # also: mobile, errors
 ```
 
-**Deploy:** import the repository in Vercel, add `GEMINI_API_KEY` under Environment Variables, and deploy.
+**Deploy:** import the repository in Vercel, add `GEMINI_API_KEY` under Environment Variables (Production), and deploy.
+The value is the key only, without `GEMINI_API_KEY=` or quotes. Redeploy after changing it. If the site says the key was
+rejected, the value in Vercel is wrong or out of date.
 
 | Variable | Needed | Purpose |
 |---|---|---|
@@ -73,7 +75,7 @@ point, both statements are shown as a conflict for the user to settle.
 
 ## Privacy and safety
 
-- No login and no database. BriefReady does not save requests, and logs only error codes.
+- No login and no database. BriefReady does not save requests, and logs only error codes and Google’s error reason, with the key and any quoted text removed.
 - The text **is** sent to Google. On the free tier Google may use it to improve its products and human reviewers may read
   it. The screen asks users to remove confidential details first.
 - Requests are sent with `store: false`, which asks Google not to keep them for later retrieval.

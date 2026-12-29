@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { createGemini } from "@/lib/gemini";
+import { cleanKey, createGemini, describeError } from "@/lib/gemini";
 
 const schema = z.object({ from: z.string() });
 const answer = (from: string, body = JSON.stringify({ from })) =>
@@ -51,6 +51,32 @@ it("tries the fast model again when every model hangs at first", async () => {
   const result = ask();
   await vi.advanceTimersByTimeAsync(18_000);
   expect(await result).toEqual({ from: "gemini-3.5-flash-lite" });
+});
+
+it("tidies a badly pasted key", () => {
+  for (const pasted of ["AQ.k-1", " AQ.k-1\n", '"AQ.k-1"', "GEMINI_API_KEY=AQ.k-1", 'GEMINI_API_KEY="AQ.k-1"']) expect(cleanKey(pasted)).toBe("AQ.k-1");
+  expect(cleanKey(undefined)).toBe("");
+});
+
+it("stops at once and names the problem when Google rejects the key", async () => {
+  const body = { error: { code: 400, status: "INVALID_ARGUMENT", message: "API key not valid.", details: [{ reason: "API_KEY_INVALID" }] } };
+  const called = models(async () => Response.json(body, { status: 400 }));
+  await expect(ask()).rejects.toMatchObject({ code: "bad_key" });
+  expect(called).toHaveLength(1);
+});
+
+it("still tries the next model after any other 400", async () => {
+  models(async (m) => (m.includes("3.5") ? Response.json({ error: { message: "Bad schema" } }, { status: 400 }) : answer(m)));
+  expect(await ask()).toEqual({ from: "gemini-3.1-flash-lite" });
+});
+
+it("logs Google's reason but never the key or quoted request text", () => {
+  const body = JSON.stringify([{ error: { code: 400, status: "INVALID_ARGUMENT", message: 'Bad value "my secret bakery" for key SECRET', details: [{ fieldViolations: [{ field: "response_format.schema" }] }] } }]);
+  const { log } = describeError(body, "SECRET");
+  expect(log).toContain("status=INVALID_ARGUMENT");
+  expect(log).toContain("fields=response_format.schema");
+  expect(log).not.toMatch(/bakery|SECRET/);
+  expect(describeError("<html>my text</html>", "SECRET").log).not.toContain("my text");
 });
 
 it("gives up with a clear message, never hanging", async () => {

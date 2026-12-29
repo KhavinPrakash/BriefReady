@@ -4,7 +4,7 @@ import type { AskModel } from "./pipeline";
 
 /** An error with a message that is safe to show on screen. */
 export class AiError extends Error {
-  constructor(public code: "no_key" | "busy" | "failed", message: string) {
+  constructor(public code: "no_key" | "bad_key" | "region" | "busy" | "failed", message: string) {
     super(message);
   }
 }
@@ -28,6 +28,48 @@ const responseSchema = z.object({
 
 class Busy extends Error {}
 
+/** Tidies common paste mistakes: spaces, quotes, or the whole "GEMINI_API_KEY=..." line. */
+export function cleanKey(value: string | undefined): string {
+  return (value ?? "").trim().replace(/^GEMINI_API_KEY\s*=\s*/, "").replace(/^(["'])(.*)\1$/, "$2").trim();
+}
+
+const text = z.string().optional().catch(undefined);
+const errorSchema = z.object({
+  code: z.union([z.string(), z.number()]).optional().catch(undefined),
+  status: text,
+  message: text,
+  details: z.array(z.object({
+    reason: text,
+    fieldViolations: z.array(z.object({ field: text })).optional().catch(undefined),
+  })).optional().catch(undefined),
+});
+
+/**
+ * Reads Google's error and keeps only the parts that are safe to log. Quoted text in the message is
+ * hidden because Google may repeat part of the request there, and the key is always removed.
+ */
+export function describeError(body: string, key: string) {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(body);
+  } catch {
+    return { log: "unreadable error body", reason: "", message: "" };
+  }
+  const outer = Array.isArray(raw) ? raw[0] : raw;
+  const e = errorSchema.safeParse((outer as { error?: unknown } | null)?.error).data;
+  if (!e) return { log: "no error details", reason: "", message: "" };
+  const message = (e.message ?? "")
+    .replaceAll(key, "[key]")
+    .replace(/"[^"]*"|'[^']*'|`[^`]*`/g, "[hidden]")
+    .replace(/\s+/g, " ")
+    .slice(0, 300);
+  const reason = e.details?.find((d) => d.reason)?.reason ?? "";
+  const fields = e.details?.flatMap((d) => d.fieldViolations?.map((f) => f.field) ?? []).filter(Boolean).join(",");
+  const log = [`code=${e.code ?? ""}`, `status=${e.status ?? ""}`, `reason=${reason}`, fields && `fields=${fields}`, `message=${message}`]
+    .filter(Boolean).join(" ").replaceAll(key, "[key]");
+  return { log, reason, message };
+}
+
 /** One request to one model. */
 async function callModel(model: string, key: string, request: object, signal: AbortSignal): Promise<unknown> {
   const res = await fetch(`${BASE}/v1beta/interactions`, {
@@ -37,8 +79,15 @@ async function callModel(model: string, key: string, request: object, signal: Ab
     body: JSON.stringify({ model, ...request }),
   });
   if (!res.ok) {
-    // Log the code only. Never the request text or the response body.
-    console.error(`gemini ${model} http ${res.status}`);
+    const { log, reason, message } = describeError(await res.text().catch(() => ""), key);
+    console.error(`gemini ${model} http ${res.status} ${log}`);
+    // These fail the same way for every model, so stop here and say what is wrong.
+    if (res.status === 401 || reason === "API_KEY_INVALID") {
+      throw new AiError("bad_key", "The AI service rejected this site’s API key. The site owner needs to check GEMINI_API_KEY on the server. Your text is still here.");
+    }
+    if (/location is not supported/i.test(message)) {
+      throw new AiError("region", "The AI service does not work from this server’s location. Your text is still here.");
+    }
     throw res.status === 429 || res.status === 503 ? new Busy() : new Error("http");
   }
   const body = responseSchema.parse(await res.json());
@@ -53,8 +102,10 @@ async function callModel(model: string, key: string, request: object, signal: Ab
 
 /** Returns an "ask" function whose calls share one time budget. */
 export function createGemini(): AskModel {
-  const key = process.env.GEMINI_API_KEY;
+  const key = cleanKey(process.env.GEMINI_API_KEY);
   if (!key) throw new AiError("no_key", "The AI service is not set up yet: GEMINI_API_KEY is missing on the server.");
+  // Spaces or line breaks inside a key cannot be sent in a header.
+  if (!/^[\x21-\x7e]+$/.test(key)) throw new AiError("bad_key", "GEMINI_API_KEY on the server contains spaces or line breaks. Paste it again.");
   const deadline = Date.now() + TOTAL_MS;
 
   return ({ system, data, schema }) => {
@@ -105,6 +156,7 @@ export function createGemini(): AskModel {
           .catch((e) => {
             running--;
             if (stop.signal.aborted) return;
+            if (e instanceof AiError) return finish(() => reject(e));
             // The error message could quote the AI output, so log only its type.
             if (e instanceof Busy) busy = true;
             else console.error(`gemini ${model} ${e instanceof Error ? e.name : "error"}`);
