@@ -38,11 +38,12 @@ describe("vague words", () => {
     expect(points.filter((p) => p.topic === "design")).toHaveLength(1);
   });
 
-  it("does not ask about 'ASAP' when a real date is given", async () => {
+  it("flags 'ASAP' but does not ask about it when a real date is given", async () => {
     const d = raw({ category: "date", topic: "deadline", subject: "Deadline", requirement: "Live by 5 March", quote: "by 5 March" });
     const { points } = await analyse(fakeModel([d]), "Need it ASAP, by 5 March");
-    expect(points.filter((p) => p.topic === "deadline")).toHaveLength(1);
     expect(points[0].status).toBe("confirmed");
+    expect(points.find((p) => p.id === "vague-deadline")).toMatchObject({ status: "unclear", requirement: "ASAP", question: "" });
+    expect(buildBrief(points).find((s) => s.key === "dates")?.text).toBe("- Live by 5 March");
   });
 
   it("treats 'maybe' as undecided", async () => {

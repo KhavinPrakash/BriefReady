@@ -1,1 +1,5 @@
-export default function Page() { return <main>BriefReady</main>; }
+import { BriefReady } from "@/components/BriefReady";
+
+export default function Page() {
+  return <BriefReady />;
+}

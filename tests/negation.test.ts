@@ -14,6 +14,8 @@ describe("negation rule", () => {
     ["Login", "Login is not needed.", "Login"],
     ["Blog", "A site without a blog.", "blog"],
     ["Login", "No payments or login.", "login"],
+    ["Contact form", "Please drop the contact form.", "contact form"],
+    ["Blog", "A gallery instead of a blog.", "blog"],
   ])("sees that %s is ruled out in: %s", (claim, text, quote) => expect(neg(claim, text, quote)).toBe(true));
 
   it.each([
@@ -22,6 +24,8 @@ describe("negation rule", () => {
     ["Five pages", "No more than five pages.", "five pages"],
     ["Gallery", "Don't forget the gallery.", "gallery"],
     ["Menu", "No payments. Add a menu.", "menu"],
+    ["Menu", "A drop-down menu.", "menu"],
+    ["Gallery", "A gallery instead of a blog.", "gallery"],
   ])("does not rule out %s in: %s", (claim, text, quote) => expect(neg(claim, text, quote)).toBe(false));
 });
 

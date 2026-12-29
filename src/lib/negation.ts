@@ -5,9 +5,9 @@ const NOT_NEGATION =
   /\b(?:(?:no|not) (?:later|more|less|fewer|earlier) than|not only|no (?:rush|hurry|problem|problems|worries)|(?:don't|dont|do not) (?:forget|mind)|not (?:yet )?sure|why not)\b/g;
 
 const CUE =
-  /\b(?:no|not|without|never|none|neither|nor|cannot|can't|don't|dont|doesn't|doesnt|won't|wont|isn't|aren't|shouldn't|needn't|skip|exclude|excluding|omit|avoid|leave out)\b/g;
+  /\b(?:no|not|without|never|none|neither|nor|cannot|can't|don't|dont|doesn't|doesnt|won't|wont|isn't|aren't|shouldn't|needn't|skip|exclude|excluding|omit|avoid|leave out|get rid of|instead of|rather than|(?:drop|remove|cancel)(?![- ]?(?:down|off|able)))\b/g;
 
-const CLAUSE_BREAK = /[,:]|\s-\s|\b(?:but|however|just|only|instead|though)\b/;
+const CLAUSE_BREAK = /[,:]|\s-\s|\b(?:but|however|just|only|instead(?! of)|though)\b/;
 
 const clean = (text: string) => straighten(text).replace(NOT_NEGATION, (m) => " ".repeat(m.length));
 

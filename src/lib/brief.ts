@@ -12,12 +12,12 @@ const isItem = (p: Point) => p.category === "deliverable" || p.category === "fea
 
 /**
  * Builds the draft from the points. Only Confirmed details are written out. Open points
- * appear by name as "To be confirmed". "Needs review" points stay out completely.
+ * with a question appear by name as "To be confirmed". "Needs review" points stay out completely.
  */
 export function buildBrief(points: Point[]): BriefSection[] {
   const confirmed = points.filter((p) => p.status === "confirmed");
   const wanted = confirmed.filter((p) => !p.excluded);
-  const open = points.filter((p) => p.status !== "confirmed" && !p.needsReview);
+  const open = points.filter((p) => p.status !== "confirmed" && !p.needsReview && p.question);
 
   const section = (key: string, title: string, category: Point["category"]): BriefSection => {
     const names = [...new Set(open.filter((p) => p.category === category).map((p) => p.subject))];

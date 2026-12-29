@@ -103,8 +103,8 @@ export function addVagueWords(points: Point[], source: Source): Point[] {
   const result = [...points];
   const hits = findVague(source.text);
   for (const group of new Set(hits.map((h) => h.group))) {
-    // "ASAP, by 5 March" already has its answer.
-    if (["deadline", "budget"].includes(group.topic) && result.some((p) => p.topic === group.topic && (p.status === "confirmed" || p.conflict))) continue;
+    // "ASAP, by 5 March": still flag ASAP, but the date answers it, so do not ask.
+    const answered = ["deadline", "budget"].includes(group.topic) && result.some((p) => p.topic === group.topic && (p.status === "confirmed" || p.conflict));
 
     const open = hits.filter(
       (h) =>
@@ -141,7 +141,11 @@ export function addVagueWords(points: Point[], source: Source): Point[] {
       question: "",
       impact: group.impact,
     };
-    result.push(askAboutVague(base, words, fresh[0]));
+    result.push(
+      answered
+        ? { ...base, subject: `${group.subject} wording`, reason: `${list(words)} is vague, but the client also gave something specific.` }
+        : askAboutVague(base, words, fresh[0]),
+    );
   }
   return result;
 }
