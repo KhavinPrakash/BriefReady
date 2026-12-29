@@ -1,4 +1,4 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = { poweredByHeader: false, turbopack: { root: __dirname } };
+const nextConfig: NextConfig = { poweredByHeader: false, devIndicators: false, turbopack: { root: __dirname } };
 export default nextConfig;
