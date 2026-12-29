@@ -1,0 +1,16 @@
+# private / local
+plan.pdf
+.env
+.env.*
+!.env.example
+
+node_modules/
+.next/
+out/
+coverage/
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+*.log
+.claude/
