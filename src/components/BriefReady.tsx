@@ -98,10 +98,7 @@ export function BriefReady() {
             the questions to send back.
           </p>
           <form className="mt-8" onSubmit={(e) => { e.preventDefault(); run("analyse"); }}>
-            <div className="flex items-end justify-between gap-3">
-              <label htmlFor="request" className="font-semibold">Client’s request</label>
-              <button type="button" className="link" disabled={!!busy} onClick={() => { setText(SAMPLE); setError(""); }}>Try a sample</button>
-            </div>
+            <label htmlFor="request" className="font-semibold">Client’s request</label>
             <textarea
               id="request"
               className="field mt-1 min-h-48 font-serif text-lg"
@@ -115,9 +112,14 @@ export function BriefReady() {
             <Counter length={text.length} />
             <Privacy id="privacy" />
             <ErrorNote message={error} />
-            <button className="btn-main mt-4 w-full sm:w-auto sm:px-8" disabled={!!busy || !text.trim()}>
-              {busy ? "Analysing…" : error ? "Try again" : "Analyse"}
-            </button>
+            <div className="mt-4 flex gap-3">
+              <button className="btn-main flex-1 sm:flex-none sm:px-8" disabled={!!busy || !text.trim()}>
+                {busy ? "Analysing…" : error ? "Try again" : "Analyse"}
+              </button>
+              <button type="button" className="btn-line flex-1 sm:flex-none" disabled={!!busy} onClick={() => { setText(SAMPLE); setError(""); }}>
+                Try a sample
+              </button>
+            </div>
             <Progress busy={!!busy} />
           </form>
         </main>
